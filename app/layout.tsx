@@ -5,6 +5,7 @@ import { Analytics } from "@vercel/analytics/next"
 import "./globals.css"
 import { CartProvider } from "@/context/cart-context"
 import { Navbar } from "@/components/navbar"
+import { ApiAnomalyProvider } from "./providers/apiAnomalyContext"
 
 const _geist = Geist({ subsets: ["latin"] })
 const _geistMono = Geist_Mono({ subsets: ["latin"] })
@@ -23,10 +24,12 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`font-sans antialiased`}>
-        <CartProvider>
-          <Navbar />
-          {children}
-        </CartProvider>
+        <ApiAnomalyProvider>
+          <CartProvider>
+            <Navbar />
+            {children}
+          </CartProvider>
+        </ApiAnomalyProvider>
         <Analytics />
       </body>
     </html>

@@ -1,81 +1,47 @@
 "use client"
 
-import { useState, useMemo } from "react"
-import { FOOD_ITEMS } from "@/lib/dummy-data"
-import { FoodCard } from "@/components/food-card"
+import Link from "next/link"
+import Image from "next/image"
 import { Button } from "@/components/ui/button"
-
-const CATEGORIES = [
-  "All",
-  "Pizza",
-  "Burgers",
-  "Salads",
-  "Indian",
-  "Asian",
-  "Mexican",
-  "Desserts",
-  "Beverages",
-  "Wraps",
-  "Pasta",
-]
+import { useApiAnomaly } from "./providers/apiAnomalyContext"
+import landingImg from "./landing.png" // added
 
 export default function Home() {
-  const [selectedCategory, setSelectedCategory] = useState("All")
-  const [anomalyMode, setAnomalyMode] = useState(false)
+	const { apiAnomaly, toggleApiAnomaly } = useApiAnomaly()
 
-  const filteredItems = useMemo(() => {
-    if (selectedCategory === "All") return FOOD_ITEMS
-    return FOOD_ITEMS.filter((item) => item.category === selectedCategory)
-  }, [selectedCategory])
+	return (
+		<main className="relative min-h-screen bg-background flex items-center">
+			{/* content sits above the image */}
+			<div className="z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 -mt-100 text-center">
+				<h1 className="text-7xl font-extrabold text-foreground mb-4">Welcome to Grubhub</h1>
+				<p className="text-lg text-muted-foreground mb-8">
+					Fast delivery, fresh food, and great prices. Browse our menu and order from a variety of cuisines.
+				</p>
 
-  return (
-    <main className="min-h-screen bg-background">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-foreground mb-2">Order Your Favorite Food</h1>
-          <p className="text-muted-foreground">Fast delivery, fresh food, great prices</p>
-        </div>
+				<div className="flex items-center justify-center gap-4">
+					<Link href="/food">
+						<Button variant="default">Explore Menu</Button>
+					</Link>
+					<Link href="/food">
+						<Button variant="outline">Order Now</Button>
+					</Link>
 
-        {/* Debug Panel */}
-        <div className="mb-6 p-4 bg-card border border-border rounded-lg">
-          <div className="flex items-center justify-between">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={anomalyMode}
-                onChange={(e) => setAnomalyMode(e.target.checked)}
-                className="w-4 h-4"
-              />
-              <span className="text-sm font-medium">Anomaly Mode (Simulates delays)</span>
-            </label>
-            <span className="text-xs text-muted-foreground">Debug Panel</span>
-          </div>
-        </div>
+					{/* Toggle for global apiAnomaly state */}
+					<Button variant={apiAnomaly ? "destructive" : "ghost"} onClick={toggleApiAnomaly}>
+						API Anomaly: {apiAnomaly ? "ON" : "OFF"}
+					</Button>
+				</div>
+			</div>
 
-        {/* Category Filter */}
-        <div className="mb-8 overflow-x-auto">
-          <div className="flex gap-2 pb-2">
-            {CATEGORIES.map((category) => (
-              <Button
-                key={category}
-                onClick={() => setSelectedCategory(category)}
-                variant={selectedCategory === category ? "default" : "outline"}
-                className="whitespace-nowrap"
-              >
-                {category}
-              </Button>
-            ))}
-          </div>
-        </div>
-
-        {/* Food Items Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {filteredItems.map((item) => (
-            <FoodCard key={item.id} item={item} anomalyMode={anomalyMode} />
-          ))}
-        </div>
-      </div>
-    </main>
-  )
+			{/* landing image anchored to the bottom of the screen */}
+			<div className="absolute bottom-0 left-0 right-0 flex justify-center z-0 pointer-events-none">
+				<Image
+					src={landingImg}
+					alt="Landing"
+					className="w-full h-auto object-contain scale-75"
+					priority
+				/>
+			</div>
+		</main>
+	)
 }

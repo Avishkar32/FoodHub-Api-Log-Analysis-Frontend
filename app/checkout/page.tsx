@@ -2,18 +2,75 @@
 
 import Link from "next/link"
 import Image from "next/image"
+import { useEffect, useState } from "react"
 import { useCart } from "@/context/cart-context"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Trash2, Plus, Minus, ArrowLeft } from "lucide-react"
+import { useApiAnomaly } from "../providers/apiAnomalyContext"
 
 export default function CheckoutPage() {
   const { items, removeItem, updateQuantity, total, clearCart } = useCart()
+  const { apiAnomaly } = useApiAnomaly()
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    console.log("Cart page loaded")
+    console.log("apiAnomalyContext is:", apiAnomaly ? "ON" : "OFF")
+
+    const delay = apiAnomaly ? Math.floor(Math.random() * 5000) + 1000 : 0 // 5–10 sec delay
+    setIsLoading(true)
+
+    const timer = setTimeout(async () => {
+      const apiUrl = apiAnomaly
+        ? "http://localhost:3000/api/cart/slow"
+        : "http://localhost:3000/api/cart/normal"
+
+      const controller = new AbortController()
+
+      try {
+        const res = await fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: "Fetching cart data" }),
+          signal: controller.signal,
+        })
+
+        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`)
+        const data = await res.json()
+        console.log("API Response:", data)
+      } catch (err: any) {
+        if (err?.name === "AbortError") console.log("Fetch aborted")
+        else console.error("API Error:", err)
+      } finally {
+        setIsLoading(false)
+      }
+
+      return () => controller.abort()
+    }, delay)
+
+    return () => clearTimeout(timer)
+  }, [apiAnomaly])
 
   const handleCheckout = () => {
-    // TODO: Implement actual checkout logic
     alert("Order placed successfully!")
     clearCart()
+  }
+
+  // ⏳ Show loading placeholder during simulated lag
+  if (isLoading) {
+    return (
+      <main className="flex items-center justify-center min-h-screen bg-background">
+        <div className="text-center">
+          <h2 className="text-2xl font-semibold text-foreground mb-2">
+            {apiAnomaly ? "Getting your cart, Hold Tight" : "Loading..."}
+          </h2>
+          <p className="text-muted-foreground">
+            Please wait while we fetch your cart 🛒
+          </p>
+        </div>
+      </main>
+    )
   }
 
   if (items.length === 0) {
@@ -60,19 +117,21 @@ export default function CheckoutPage() {
               {items.map((item) => (
                 <Card key={item.id} className="p-4">
                   <div className="flex gap-4">
-                    {/* Item Image */}
                     <div className="relative w-24 h-24 flex-shrink-0 bg-muted rounded-lg overflow-hidden">
-                      <Image src={item.image || "/placeholder.svg"} alt={item.name} fill className="object-cover" />
+                      <Image
+                        src={item.image || "/placeholder.svg"}
+                        alt={item.name}
+                        fill
+                        className="object-cover"
+                      />
                     </div>
 
-                    {/* Item Details */}
                     <div className="flex-1">
                       <h3 className="font-semibold text-lg text-foreground">{item.name}</h3>
                       <p className="text-sm text-muted-foreground mb-2">{item.description}</p>
                       <p className="text-lg font-bold text-primary">₹{item.price}</p>
                     </div>
 
-                    {/* Quantity Controls */}
                     <div className="flex flex-col items-end justify-between">
                       <Button
                         size="sm"
@@ -93,17 +152,23 @@ export default function CheckoutPage() {
                           <Minus size={16} />
                         </Button>
                         <span className="w-8 text-center font-medium">{item.quantity}</span>
-                        <Button size="sm" variant="ghost" onClick={() => updateQuantity(item.id, item.quantity + 1)}>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                        >
                           <Plus size={16} />
                         </Button>
                       </div>
                     </div>
                   </div>
 
-                  {/* Item Total */}
                   <div className="mt-4 pt-4 border-t border-border text-right">
                     <p className="text-sm text-muted-foreground">
-                      Subtotal: <span className="font-semibold text-foreground">₹{item.price * item.quantity}</span>
+                      Subtotal:{" "}
+                      <span className="font-semibold text-foreground">
+                        ₹{item.price * item.quantity}
+                      </span>
                     </p>
                   </div>
                 </Card>
@@ -134,7 +199,9 @@ export default function CheckoutPage() {
               <div className="border-t border-border pt-4 mb-6">
                 <div className="flex justify-between text-lg font-bold">
                   <span>Total</span>
-                  <span className="text-primary">₹{total + 50 + Math.round(total * 0.05)}</span>
+                  <span className="text-primary">
+                    ₹{total + 50 + Math.round(total * 0.05)}
+                  </span>
                 </div>
               </div>
 

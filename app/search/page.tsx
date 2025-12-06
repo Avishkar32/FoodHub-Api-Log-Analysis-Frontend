@@ -32,6 +32,57 @@ export default function SearchPage() {
     return unsafeQuery
   }
 
+  // New: call external inspection API on Enter key and report anomaly if detected
+  const handleEnterSearch = async () => {
+    try {
+      // include surrounding quotes in the query param as requested
+      const encoded = encodeURIComponent(`"${searchQuery}"`)
+      const url = `http://localhost:3000/api/parsed-logs/check-sql-injection?query=${encoded}`
+
+      const res = await fetch(url, { method: "GET" })
+      const data = await res.json()
+      console.log("Parsed-logs API response:", data)
+
+      // If parsed-logs indicates SQL injection, report to anomalies endpoint
+      if (data?.hasSqlInjection) {
+        try {
+          const anomaliesUrl = "http://localhost:3000/api/anomalies" // use no trailing slash
+          const payload = {
+            detectedAt: new Date().toISOString(),
+            query: searchQuery,
+            parsedLogsResponse: data,
+          }
+          console.log("Posting anomaly payload to", anomaliesUrl, payload)
+
+          const postRes = await fetch(anomaliesUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          })
+
+          if (!postRes.ok) {
+            // try to read text for useful error info
+            const txt = await postRes.text().catch(() => null)
+            console.error("Anomalies POST failed", postRes.status, txt)
+          } else {
+            // parse JSON only if present
+            let postData = null
+            try {
+              postData = await postRes.json()
+            } catch {
+              // server returned no JSON
+            }
+            console.log("Anomalies API response:", postData ?? { status: postRes.status })
+          }
+        } catch (postErr) {
+          console.error("Anomalies API error:", postErr)
+        }
+      }
+    } catch (err) {
+      console.error("Parsed-logs API error:", err)
+    }
+  }
+
   const handleClear = () => {
     setSearchQuery("")
   }
@@ -54,6 +105,11 @@ export default function SearchPage() {
               placeholder="Search by name, category, or description..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  handleEnterSearch()
+                }
+              }}
               className="w-full pl-12 pr-4 py-3 border border-border rounded-lg bg-card text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
             />
             {searchQuery && (
